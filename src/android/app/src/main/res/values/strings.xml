@@ -1942,4 +1942,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <string name="add_folders">Add Folder</string>
     <string name="percent">%1$d%%</string>
 
+    <!-- Motion settings -->
+    <string name="motion_controls">Motion Controls</string>
+    <string name="motion_controls_description">Enable motion controls and choose the sensor source.</string>
+    <string name="motion_enabled">Enable Motion Controls</string>
+    <string name="motion_enabled_description">Enable gyroscope and accelerometer controls for games.</string>
+    <string name="motion_source">Motion Sensor Source</string>
+    <string name="motion_source_description">Select whether to use gamepad motion sensors or the device gyroscope.</string>
+    <string name="motion_source_auto">Auto (Gamepad Preferred)</string>
+    <string name="motion_source_gamepad">Gamepad Only</string>
+    <string name="motion_source_device">Device (Phone/Tablet) Only</string>
+
 </resources>

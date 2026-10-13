@@ -3,6 +3,9 @@
 
 package org.yuzu.yuzu_emu.features.input
 
+import android.hardware.Sensor
+import android.hardware.SensorManager
+import android.os.Build
 import android.view.InputDevice
 import androidx.annotation.Keep
 import org.yuzu.yuzu_emu.YuzuApplication
@@ -26,7 +29,7 @@ interface YuzuInputDevice {
 }
 
 class YuzuPhysicalDevice(
-    private val device: InputDevice,
+    val device: InputDevice,
     private val port: Int,
     useSystemVibrator: Boolean
 ) : YuzuInputDevice {
@@ -58,6 +61,20 @@ class YuzuPhysicalDevice(
 
     override fun getAxes(): Array<Int> = device.motionRanges.map { it.axis }.toTypedArray()
     override fun hasKeys(keys: IntArray): BooleanArray = device.hasKeys(*keys)
+
+    fun getSensorManager(): SensorManager? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return device.sensorManager
+        }
+        return null
+    }
+
+    fun hasMotionSensors(): Boolean {
+        val sm = getSensorManager() ?: return false
+        val gyro = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        val accel = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        return gyro != null || accel != null
+    }
 }
 
 class YuzuInputOverlayDevice(

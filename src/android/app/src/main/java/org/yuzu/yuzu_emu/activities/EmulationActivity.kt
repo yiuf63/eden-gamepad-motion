@@ -83,6 +83,10 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     private val accel = FloatArray(3)
     private var motionTimestamp: Long = 0
     private var flipMotionOrientation: Boolean = false
+    private var activeSensorManager: SensorManager? = null
+    private var activeGyroSensor: Sensor? = null
+    private var activeAccelSensor: Sensor? = null
+    private var isUsingGamepadSensor: Boolean = false
 
     private val actionPause = "ACTION_EMULATOR_PAUSE"
     private val actionPlay = "ACTION_EMULATOR_PLAY"
@@ -246,8 +250,8 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     override fun onResume() {
         super.onResume()
         nfcReader.startScanning()
-        startMotionSensorListener()
         InputHandler.updateControllerData()
+        startMotionSensorListener()
         notifyPhysicalControllerState()
 
         buildPictureInPictureParams()
@@ -468,18 +472,21 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         if (isGameController(deviceId)) {
             InputHandler.updateControllerData()
             notifyPhysicalControllerState()
+            updateMotionSensorListener()
         }
     }
 
     override fun onInputDeviceRemoved(deviceId: Int) {
         InputHandler.updateControllerData()
         notifyPhysicalControllerState()
+        updateMotionSensorListener()
     }
 
     override fun onInputDeviceChanged(deviceId: Int) {
         if (isGameController(deviceId)) {
             InputHandler.updateControllerData()
             notifyPhysicalControllerState()
+            updateMotionSensorListener()
         }
     }
 
@@ -496,42 +503,67 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             return
         }
 
-        val rotation = this.display?.rotation
-        if (rotation == Surface.ROTATION_90) {
-            flipMotionOrientation = true
-        }
-        if (rotation == Surface.ROTATION_270) {
-            flipMotionOrientation = false
+        if (isUsingGamepadSensor) {
+            // Gamepad coordinate system is fixed to the controller body (independent of tablet rotation).
+            if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
+                accel[0] = event.values[0] / SensorManager.GRAVITY_EARTH
+                accel[1] = event.values[1] / SensorManager.GRAVITY_EARTH
+                accel[2] = -event.values[2] / SensorManager.GRAVITY_EARTH
+            }
+            if (event.sensor.type == Sensor.TYPE_GYROSCOPE) {
+                gyro[0] = event.values[0] / 6.0f
+                gyro[1] = event.values[1] / 6.0f
+                gyro[2] = event.values[2] / 6.0f
+            }
+        } else {
+            // Device (Phone/Tablet) internal sensors - compensate for screen orientation
+            val rotation = this.display?.rotation
+            if (rotation == Surface.ROTATION_90) {
+                flipMotionOrientation = true
+            }
+            if (rotation == Surface.ROTATION_270) {
+                flipMotionOrientation = false
+            }
+
+            if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
+                if (flipMotionOrientation) {
+                    accel[0] = event.values[1] / SensorManager.GRAVITY_EARTH
+                    accel[1] = -event.values[0] / SensorManager.GRAVITY_EARTH
+                } else {
+                    accel[0] = -event.values[1] / SensorManager.GRAVITY_EARTH
+                    accel[1] = event.values[0] / SensorManager.GRAVITY_EARTH
+                }
+                accel[2] = -event.values[2] / SensorManager.GRAVITY_EARTH
+            }
+            if (event.sensor.type == Sensor.TYPE_GYROSCOPE) {
+                if (flipMotionOrientation) {
+                    gyro[0] = -event.values[1] / 6.0f
+                    gyro[1] = event.values[0] / 6.0f
+                } else {
+                    gyro[0] = event.values[1] / 6.0f
+                    gyro[1] = -event.values[0] / 6.0f
+                }
+                gyro[2] = event.values[2] / 6.0f
+            }
         }
 
-        if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
-            if (flipMotionOrientation) {
-                accel[0] = event.values[1] / SensorManager.GRAVITY_EARTH
-                accel[1] = -event.values[0] / SensorManager.GRAVITY_EARTH
-            } else {
-                accel[0] = -event.values[1] / SensorManager.GRAVITY_EARTH
-                accel[1] = event.values[0] / SensorManager.GRAVITY_EARTH
-            }
-            accel[2] = -event.values[2] / SensorManager.GRAVITY_EARTH
+        // Only update state on the primary sensor (accelerometer if available, otherwise gyro)
+        val triggerSensorType = if (activeAccelSensor != null) {
+            Sensor.TYPE_ACCELEROMETER
+        } else {
+            Sensor.TYPE_GYROSCOPE
         }
-        if (event.sensor.type == Sensor.TYPE_GYROSCOPE) {
-            // Investigate why sensor value is off by 6x
-            if (flipMotionOrientation) {
-                gyro[0] = -event.values[1] / 6.0f
-                gyro[1] = event.values[0] / 6.0f
-            } else {
-                gyro[0] = event.values[1] / 6.0f
-                gyro[1] = -event.values[0] / 6.0f
-            }
-            gyro[2] = event.values[2] / 6.0f
-        }
-
-        // Only update state on accelerometer data
-        if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) {
+        if (event.sensor.type != triggerSensorType) {
             return
         }
-        val deltaTimestamp = (event.timestamp - motionTimestamp) / 1000
+
+        val deltaTimestamp = if (motionTimestamp == 0L || (event.timestamp - motionTimestamp) <= 0) {
+            15000L
+        } else {
+            (event.timestamp - motionTimestamp) / 1000
+        }
         motionTimestamp = event.timestamp
+
         NativeInput.onDeviceMotionEvent(
             NativeInput.Player1Device,
             deltaTimestamp,
@@ -815,21 +847,98 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         emulationViewModel.setProgramChanged(programIndex)
     }
 
+    fun updateMotionSensorListener() {
+        stopMotionSensorListener()
+        startMotionSensorListener()
+    }
+
     private fun startMotionSensorListener() {
-        val sensorManager = this.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val gyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-        val accelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        sensorManager.registerListener(this, gyroSensor, SensorManager.SENSOR_DELAY_GAME)
-        sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_GAME)
+        if (!BooleanSetting.MOTION_ENABLED.getBoolean()) {
+            Log.info("[Motion] Motion controls disabled in settings")
+            return
+        }
+
+        // Motion source:
+        // 0: Auto (Gamepad Preferred)
+        // 1: Gamepad Only
+        // 2: Device (Phone/Tablet) Only
+        val motionSource = IntSetting.MOTION_SOURCE.getInt()
+        val controllerWithMotion = InputHandler.getControllerWithMotion()
+
+        var targetSensorManager: SensorManager? = null
+        var useGamepad = false
+
+        when (motionSource) {
+            1 -> { // Gamepad only
+                if (controllerWithMotion != null && controllerWithMotion.hasMotionSensors()) {
+                    targetSensorManager = controllerWithMotion.getSensorManager()
+                    useGamepad = true
+                    Log.info("[Motion] Gamepad only mode: using '${controllerWithMotion.getName()}' sensors")
+                } else {
+                    Log.info("[Motion] Gamepad only mode: no gamepad with motion sensors found")
+                }
+            }
+            2 -> { // Device only
+                targetSensorManager = this.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+                useGamepad = false
+                Log.info("[Motion] Device only mode: using phone/tablet internal sensors")
+            }
+            else -> { // Auto (0): Gamepad preferred, fallback to device
+                if (controllerWithMotion != null && controllerWithMotion.hasMotionSensors()) {
+                    targetSensorManager = controllerWithMotion.getSensorManager()
+                    useGamepad = true
+                    Log.info("[Motion] Auto mode: using gamepad '${controllerWithMotion.getName()}' sensors")
+                } else {
+                    targetSensorManager = this.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+                    useGamepad = false
+                    Log.info("[Motion] Auto mode: fallback to phone/tablet internal sensors")
+                }
+            }
+        }
+
+        if (targetSensorManager == null) {
+            return
+        }
+
+        activeSensorManager = targetSensorManager
+        isUsingGamepadSensor = useGamepad
+        motionTimestamp = 0L
+
+        activeGyroSensor = targetSensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        activeAccelSensor = targetSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+
+        if (activeGyroSensor != null) {
+            targetSensorManager.registerListener(this, activeGyroSensor, SensorManager.SENSOR_DELAY_GAME)
+        } else {
+            Log.warning("[Motion] Gyroscope sensor not available on selected motion source")
+        }
+
+        if (activeAccelSensor != null) {
+            targetSensorManager.registerListener(this, activeAccelSensor, SensorManager.SENSOR_DELAY_GAME)
+        } else {
+            Log.warning("[Motion] Accelerometer sensor not available on selected motion source")
+        }
+
+        // Initialize resting gravity if no accelerometer
+        if (activeAccelSensor == null) {
+            accel[0] = 0f
+            accel[1] = 0f
+            accel[2] = -1.0f
+        }
+
+        Log.info("[Motion] Started motion sensor listener (isUsingGamepadSensor=$isUsingGamepadSensor, gyro=${activeGyroSensor != null}, accel=${activeAccelSensor != null})")
     }
 
     private fun stopMotionSensorListener() {
-        val sensorManager = this.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val gyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-        val accelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-
-        sensorManager.unregisterListener(this, gyroSensor)
-        sensorManager.unregisterListener(this, accelSensor)
+        activeSensorManager?.let { sm ->
+            activeGyroSensor?.let { sm.unregisterListener(this, it) }
+            activeAccelSensor?.let { sm.unregisterListener(this, it) }
+        }
+        activeSensorManager = null
+        activeGyroSensor = null
+        activeAccelSensor = null
+        isUsingGamepadSensor = false
+        motionTimestamp = 0L
     }
 
     companion object {

@@ -132,9 +132,9 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
 
     fun addBooleanSetting(
         name: Int,
-
         container: ViewGroup,
-        setting: BooleanSetting
+        setting: BooleanSetting,
+        onValueChanged: ((Boolean) -> Unit)? = null
     ) {
         val inflater = LayoutInflater.from(emulationFragment.requireContext())
         val itemView = inflater.inflate(R.layout.item_quick_settings_menu, container, false)
@@ -150,6 +150,7 @@ class QuickSettings(val emulationFragment: EmulationFragment) {
         switchView.setOnCheckedChangeListener { _, isChecked ->
             setting.setBoolean(isChecked)
             saveSettings()
+            onValueChanged?.invoke(isChecked)
         }
 
         switchContainer.setOnClickListener {

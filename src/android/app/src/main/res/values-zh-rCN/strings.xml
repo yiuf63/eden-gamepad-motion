@@ -1307,4 +1307,15 @@
     <string name="add_folders">添加文件夹</string>
     <string name="percent">%1$d%%</string>
 
+    <!-- Motion settings -->
+    <string name="motion_controls">体感设置</string>
+    <string name="motion_controls_description">启用体感控制并选择传感器数据来源。</string>
+    <string name="motion_enabled">启用体感控制</string>
+    <string name="motion_enabled_description">在游戏中启用陀螺仪和加速度计体感。</string>
+    <string name="motion_source">体感传感器来源</string>
+    <string name="motion_source_description">选择使用外接手柄还是手机/平板自带陀螺仪提供体感。</string>
+    <string name="motion_source_auto">自动（手柄优先）</string>
+    <string name="motion_source_gamepad">仅外接手柄</string>
+    <string name="motion_source_device">仅设备（手机/平板）</string>
+
 </resources>

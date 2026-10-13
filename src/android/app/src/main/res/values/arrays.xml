@@ -696,4 +696,17 @@
         <item>3</item>
         <item>4</item>
     </integer-array>
+
+    <!-- Motion Source Arrays -->
+    <string-array name="motionSourceNames">
+        <item>@string/motion_source_auto</item>
+        <item>@string/motion_source_gamepad</item>
+        <item>@string/motion_source_device</item>
+    </string-array>
+
+    <integer-array name="motionSourceValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </integer-array>
 </resources>

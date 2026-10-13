@@ -152,6 +152,15 @@ object InputHandler {
         androidControllers = getDevices()
         androidControllers.forEach {
             NativeInput.registerController(it.value)
+            val physical = it.value
+            val sm = physical.getSensorManager()
+            val gyro = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_GYROSCOPE)
+            val accel = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+            Log.info(
+                "[InputHandler] Controller [${physical.getPort()}]: '${physical.getName()}' " +
+                "VID:PID=${String.format("%04x:%04x", physical.device.vendorId, physical.device.productId)} " +
+                "Sensors available: gyro=${gyro != null}, accel=${accel != null}"
+            )
         }
 
         // Register the input overlay on a dedicated port for all player 1 vibrations
@@ -161,6 +170,11 @@ object InputHandler {
             registeredControllers.add(ParamPackage(it))
         }
         registeredControllers.sortBy { it.get("port", 0) }
+    }
+
+    fun getControllerWithMotion(): YuzuPhysicalDevice? {
+        return androidControllers.values.firstOrNull { it.getPort() == 0 && it.hasMotionSensors() }
+            ?: androidControllers.values.firstOrNull { it.hasMotionSensors() }
     }
 
     fun InputDevice.getGUID(): String = String.format("%016x%016x", productId, vendorId)

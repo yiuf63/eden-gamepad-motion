@@ -1356,6 +1356,25 @@ class EmulationFragment : Fragment(), SurfaceHolder.Callback {
             quickSettings.addPostProcessing(container) {
                 addQuickSettings()
             }
+
+            quickSettings.addDivider(container)
+            quickSettings.addBooleanSetting(
+                R.string.motion_enabled,
+                container,
+                BooleanSetting.MOTION_ENABLED
+            ) {
+                (activity as? EmulationActivity)?.updateMotionSensorListener()
+            }
+
+            quickSettings.addIntSetting(
+                R.string.motion_source,
+                container,
+                IntSetting.MOTION_SOURCE,
+                R.array.motionSourceNames,
+                R.array.motionSourceValues
+            ) {
+                (activity as? EmulationActivity)?.updateMotionSensorListener()
+            }
         }
     }
 

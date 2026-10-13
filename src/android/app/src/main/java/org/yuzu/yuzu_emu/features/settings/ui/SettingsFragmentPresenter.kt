@@ -763,6 +763,23 @@ class SettingsFragmentPresenter(
                     iconId = getConnectedIcon(7)
                 )
             )
+            add(HeaderSetting(R.string.motion_controls))
+            add(
+                SwitchSetting(
+                    BooleanSetting.MOTION_ENABLED,
+                    titleId = R.string.motion_enabled,
+                    descriptionId = R.string.motion_enabled_description
+                )
+            )
+            add(
+                IntSingleChoiceSetting(
+                    IntSetting.MOTION_SOURCE,
+                    titleId = R.string.motion_source,
+                    descriptionId = R.string.motion_source_description,
+                    choices = context.resources.getStringArray(R.array.motionSourceNames),
+                    values = context.resources.getIntArray(R.array.motionSourceValues).toTypedArray()
+                )
+            )
         }
     }
 

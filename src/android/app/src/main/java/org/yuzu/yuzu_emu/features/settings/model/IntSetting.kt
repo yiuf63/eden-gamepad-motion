@@ -44,6 +44,7 @@ enum class IntSetting(override val key: String) : AbstractIntSetting {
     OVERLAY_COLOR("overlay_color"),
     LOCK_DRAWER("lock_drawer"),
     VERTICAL_ALIGNMENT("vertical_alignment"),
+    MOTION_SOURCE("motion_source"),
     PERF_OVERLAY_POSITION("perf_overlay_position"),
     SOC_OVERLAY_POSITION("soc_overlay_position"),
     MEMORY_LAYOUT("memory_layout_mode"),

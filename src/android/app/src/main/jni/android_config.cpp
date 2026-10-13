@@ -212,6 +212,7 @@ void AndroidConfig::ReadAndroidControlValues() {
     for (std::size_t p = 0; p < Settings::values.players.GetValue().size(); ++p) {
         ReadAndroidPlayerValues(p);
     }
+    ReadSettingGeneric(&Settings::values.motion_enabled);
     if (IsCustomConfig()) {
         EndGroup();
         return;
@@ -368,6 +369,7 @@ void AndroidConfig::SaveAndroidControlValues() {
     for (std::size_t p = 0; p < Settings::values.players.GetValue().size(); ++p) {
         SaveAndroidPlayerValues(p);
     }
+    WriteSettingGeneric(&Settings::values.motion_enabled);
     if (IsCustomConfig()) {
         EndGroup();
         return;
