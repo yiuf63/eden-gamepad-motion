@@ -927,6 +927,12 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         }
 
         if (targetSensorManager == null) {
+            // "Gamepad only" with no motion-capable controller attached. Nothing to listen to,
+            // so motion silently stays off; log it so the state is diagnosable.
+            Log.info(
+                "[Motion] No sensor source available (motionSource=$motionSource, " +
+                    "controllerWithMotion=${controllerWithMotion != null}), motion stays disabled"
+            )
             return
         }
 
