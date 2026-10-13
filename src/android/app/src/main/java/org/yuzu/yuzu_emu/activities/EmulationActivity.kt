@@ -555,14 +555,16 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
                 accel[2] = -event.values[2] / SensorManager.GRAVITY_EARTH
             }
             if (event.sensor.type == Sensor.TYPE_GYROSCOPE) {
+                // Left at the empirical 6.0f divisor this path has always used. It approximates
+                // 2*pi, but retuning the device path is a separate change from the gamepad fix.
                 if (flipMotionOrientation) {
-                    gyro[0] = -event.values[1] / gyroRadiansToTurns
-                    gyro[1] = event.values[0] / gyroRadiansToTurns
+                    gyro[0] = -event.values[1] / 6.0f
+                    gyro[1] = event.values[0] / 6.0f
                 } else {
-                    gyro[0] = event.values[1] / gyroRadiansToTurns
-                    gyro[1] = -event.values[0] / gyroRadiansToTurns
+                    gyro[0] = event.values[1] / 6.0f
+                    gyro[1] = -event.values[0] / 6.0f
                 }
-                gyro[2] = event.values[2] / gyroRadiansToTurns
+                gyro[2] = event.values[2] / 6.0f
             }
         }
 
