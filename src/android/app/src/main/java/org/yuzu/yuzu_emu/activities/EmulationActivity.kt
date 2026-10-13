@@ -82,6 +82,8 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     private val gyro = FloatArray(3)
     private val accel = FloatArray(3)
     private var motionTimestamp: Long = 0
+    private var lastMotionLogTimestamp: Long = 0
+    private var logMotionTrace: Boolean = false
     private var flipMotionOrientation: Boolean = false
     private var activeSensorManager: SensorManager? = null
     private var activeGyroSensor: Sensor? = null
@@ -579,6 +581,19 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         }
         motionTimestamp = event.timestamp
 
+        if (logMotionTrace &&
+            event.timestamp - lastMotionLogTimestamp >= MotionLogIntervalNs
+        ) {
+            lastMotionLogTimestamp = event.timestamp
+            Log.debug(
+                "[Motion] gamepad=$isUsingGamepadSensor " +
+                    "accel=[%.3f, %.3f, %.3f] gyro=[%.5f, %.5f, %.5f] dt=%dus".format(
+                        accel[0], accel[1], accel[2],
+                        gyro[0], gyro[1], gyro[2], deltaTimestamp
+                    )
+            )
+        }
+
         NativeInput.onDeviceMotionEvent(
             NativeInput.Player1Device,
             deltaTimestamp,
@@ -918,6 +933,9 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         activeSensorManager = targetSensorManager
         isUsingGamepadSensor = useGamepad
         motionTimestamp = 0L
+        lastMotionLogTimestamp = 0L
+        // Resolved once here rather than per sensor event, which runs at the sensor's rate.
+        logMotionTrace = BooleanSetting.EXTENDED_LOGGING.getBoolean()
 
         activeGyroSensor = targetSensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
         activeAccelSensor = targetSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -968,6 +986,9 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         // what both the Joy-Con and SDL drivers divide the raw reading by. This is the "off by 6x"
         // the original device sensor path compensated for with a divisor of 6.0f.
         private val gyroRadiansToTurns = (2.0 * Math.PI).toFloat()
+
+        // Throttle the motion trace so it does not flood the log while the controller streams.
+        private const val MotionLogIntervalNs = 1_000_000_000L
 
         @Volatile
         private var processHasEmulationSession = false
