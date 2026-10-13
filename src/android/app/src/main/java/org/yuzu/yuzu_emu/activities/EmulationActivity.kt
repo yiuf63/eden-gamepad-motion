@@ -504,16 +504,31 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         }
 
         if (isUsingGamepadSensor) {
-            // Gamepad coordinate system is fixed to the controller body (independent of tablet rotation).
+            // A gamepad's IMU is fixed to the controller body, so it must not be remapped by the
+            // tablet's screen rotation.
+            //
+            // Android hands back the controller's raw sensor axes. The kernel exposes the IMU as
+            // ABS_X/Y/Z for acceleration and ABS_RX/RY/RZ for rotation, and the key layout maps
+            // those onto sensor data indices X/Y/Z without reordering or sign flipping, so
+            // values[] arrives in the same frame the Joy-Con driver reads off the wire. The
+            // reordering that driver and the SDL driver both settle on is reused here:
+            //   acceleration - (y, -x, -z)
+            //   gyroscope    - (-y, x, z)
+            // A resting controller therefore reads about -1.0 on accel[2], which is what
+            // MotionInput expects for its orientation reset check.
+            //
+            // Units: Android reports acceleration in m/s^2, so it only needs normalizing by
+            // gravity. The gyroscope is reported in rad/s while the input stack consumes turns/s,
+            // which is the "off by 6x" the original device sensor path approximated with 6.0f.
             if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
-                accel[0] = event.values[0] / SensorManager.GRAVITY_EARTH
-                accel[1] = event.values[1] / SensorManager.GRAVITY_EARTH
+                accel[0] = event.values[1] / SensorManager.GRAVITY_EARTH
+                accel[1] = -event.values[0] / SensorManager.GRAVITY_EARTH
                 accel[2] = -event.values[2] / SensorManager.GRAVITY_EARTH
             }
             if (event.sensor.type == Sensor.TYPE_GYROSCOPE) {
-                gyro[0] = event.values[0] / 6.0f
-                gyro[1] = event.values[1] / 6.0f
-                gyro[2] = event.values[2] / 6.0f
+                gyro[0] = -event.values[1] / gyroRadiansToTurns
+                gyro[1] = event.values[0] / gyroRadiansToTurns
+                gyro[2] = event.values[2] / gyroRadiansToTurns
             }
         } else {
             // Device (Phone/Tablet) internal sensors - compensate for screen orientation
@@ -537,13 +552,13 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
             }
             if (event.sensor.type == Sensor.TYPE_GYROSCOPE) {
                 if (flipMotionOrientation) {
-                    gyro[0] = -event.values[1] / 6.0f
-                    gyro[1] = event.values[0] / 6.0f
+                    gyro[0] = -event.values[1] / gyroRadiansToTurns
+                    gyro[1] = event.values[0] / gyroRadiansToTurns
                 } else {
-                    gyro[0] = event.values[1] / 6.0f
-                    gyro[1] = -event.values[0] / 6.0f
+                    gyro[0] = event.values[1] / gyroRadiansToTurns
+                    gyro[1] = -event.values[0] / gyroRadiansToTurns
                 }
-                gyro[2] = event.values[2] / 6.0f
+                gyro[2] = event.values[2] / gyroRadiansToTurns
             }
         }
 
@@ -930,10 +945,13 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     private fun stopMotionSensorListener() {
-        activeSensorManager?.let { sm ->
-            activeGyroSensor?.let { sm.unregisterListener(this, it) }
-            activeAccelSensor?.let { sm.unregisterListener(this, it) }
-        }
+        // Unregister in a single call instead of once per sensor. A gamepad's sensors live in
+        // android.hardware.input.InputDeviceSensorManager, whose removeSensor() removes from the
+        // list it is iterating over and therefore throws ConcurrentModificationException when a
+        // listener with more than one registered sensor is unregistered one sensor at a time.
+        // This crashed the activity on pause, which made opening the settings activity from the
+        // in-game drawer close the game. Passing only the listener clears the whole list instead.
+        activeSensorManager?.let { sm -> sm.unregisterListener(this) }
         activeSensorManager = null
         activeGyroSensor = null
         activeAccelSensor = null
@@ -945,6 +963,12 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         const val EXTRA_SELECTED_GAME = "SelectedGame"
         const val EXTRA_OVERLAY_GAMELESS_EDIT_MODE = "overlayGamelessEditMode"
         private const val ROM_SWAP_STOP_TIMEOUT_MS = 5000L
+
+        // Android reports gyroscope values in rad/s. The input stack expects turns/s, which is
+        // what both the Joy-Con and SDL drivers divide the raw reading by. This is the "off by 6x"
+        // the original device sensor path compensated for with a divisor of 6.0f.
+        private val gyroRadiansToTurns = (2.0 * Math.PI).toFloat()
+
         @Volatile
         private var processHasEmulationSession = false
         @Volatile

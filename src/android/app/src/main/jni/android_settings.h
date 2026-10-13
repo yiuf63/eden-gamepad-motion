@@ -70,7 +70,8 @@ namespace AndroidSettings {
         Settings::Setting<bool> invert_confirm_back_controller_buttons{
             linkage, false, "invert_confirm_back_controller_buttons", Settings::Category::Android};
         Settings::Setting<s32> motion_source{linkage, 0, "motion_source",
-                                             Settings::Category::Android};
+                                             Settings::Category::Android,
+                                             Settings::Specialization::Default, true, true};
 
         // Input/performance overlay settings
         std::vector<OverlayControlData> overlay_control_data;
