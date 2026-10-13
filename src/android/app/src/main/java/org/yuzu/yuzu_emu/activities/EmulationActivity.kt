@@ -251,6 +251,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
 
     override fun onResume() {
         super.onResume()
+        isActivityResumed = true
         nfcReader.startScanning()
         InputHandler.updateControllerData()
         startMotionSensorListener()
@@ -260,6 +261,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     override fun onPause() {
+        isActivityResumed = false
         nfcReader.stopScanning()
         stopMotionSensorListener()
         super.onPause()
@@ -877,7 +879,16 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         emulationViewModel.setProgramChanged(programIndex)
     }
 
+    // Whether the activity is currently between onResume and onPause.
+    private var isActivityResumed: Boolean = false
+
+    // Re-selects the motion source after the sensor source or the controller set changed.
+    // Input device callbacks are delivered even while the activity is paused, so this must not
+    // register sensors then; onResume() starts the listener again when the activity comes back.
     fun updateMotionSensorListener() {
+        if (!isActivityResumed) {
+            return
+        }
         stopMotionSensorListener()
         startMotionSensorListener()
     }
