@@ -213,7 +213,6 @@ void AndroidConfig::ReadAndroidControlValues() {
         ReadAndroidPlayerValues(p);
     }
     ReadSettingGeneric(&Settings::values.motion_enabled);
-    ReadSettingGeneric(&AndroidSettings::values.motion_source);
     if (IsCustomConfig()) {
         EndGroup();
         return;
@@ -371,7 +370,6 @@ void AndroidConfig::SaveAndroidControlValues() {
         SaveAndroidPlayerValues(p);
     }
     WriteSettingGeneric(&Settings::values.motion_enabled);
-    WriteSettingGeneric(&AndroidSettings::values.motion_source);
     if (IsCustomConfig()) {
         EndGroup();
         return;
