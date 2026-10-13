@@ -584,7 +584,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         motionTimestamp = event.timestamp
 
         if (logMotionTrace &&
-            event.timestamp - lastMotionLogTimestamp >= MotionLogIntervalNs
+            event.timestamp - lastMotionLogTimestamp >= MOTION_LOG_INTERVAL_NS
         ) {
             lastMotionLogTimestamp = event.timestamp
             Log.debug(
@@ -1007,7 +1007,7 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
         private val gyroRadiansToTurns = (2.0 * Math.PI).toFloat()
 
         // Throttle the motion trace so it does not flood the log while the controller streams.
-        private const val MotionLogIntervalNs = 1_000_000_000L
+        private const val MOTION_LOG_INTERVAL_NS = 1_000_000_000L
 
         @Volatile
         private var processHasEmulationSession = false
