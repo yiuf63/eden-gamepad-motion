@@ -7,6 +7,20 @@
 -->
 <!-- lang: en-GB -->
 
+> ### ⚠️ Personal fork — Android gamepad motion
+>
+> This is **not** the official Eden repository. It is a personal fork whose only purpose
+> is to add **Android gamepad motion support** (using a physical controller's own
+> gyroscope and accelerometer) and to fix a crash that made the game exit when opening
+> **Controls** from the in-game side menu.
+>
+> Upstream is <https://git.eden-emu.dev/eden-emu/eden> — please use that for the real
+> project. This fork is unofficial, unreviewed by upstream, and only lightly tested.
+>
+> **Read [`GAMEPAD_MOTION.md`](./GAMEPAD_MOTION.md) first.** It documents what was
+> broken, what is supported (Android 12+ / API 31+, arm64-v8a, one device and one
+> controller family tested) and the known limitations in detail.
+
 <h1 align="center">
   <br>
   <a href="https://git.eden-emu.dev/eden-emu/eden"><img src="./dist/qt_themes/default/icons/256x256/eden.png" alt="Eden" width="200"></a>
