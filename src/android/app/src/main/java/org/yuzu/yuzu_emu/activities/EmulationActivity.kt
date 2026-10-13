@@ -980,12 +980,14 @@ class EmulationActivity : AppCompatActivity(), SensorEventListener, InputManager
     }
 
     private fun stopMotionSensorListener() {
-        // Unregister in a single call instead of once per sensor. A gamepad's sensors live in
-        // android.hardware.input.InputDeviceSensorManager, whose removeSensor() removes from the
-        // list it is iterating over and therefore throws ConcurrentModificationException when a
-        // listener with more than one registered sensor is unregistered one sensor at a time.
-        // This crashed the activity on pause, which made opening the settings activity from the
-        // in-game drawer close the game. Passing only the listener clears the whole list instead.
+        // Unregister in a single call instead of once per sensor. A gamepad's sensors are served by
+        // android.hardware.input.InputDeviceSensorManager, whose removeSensor() walks mSensors
+        // while removing from it, so unregistering a listener that holds more than one sensor one
+        // sensor at a time throws ConcurrentModificationException. Up to and including
+        // android16-qpr1-release that method still mutates the list it iterates; qpr2 replaced the
+        // loop with removeIf. This crashed the activity in onPause, which made opening the
+        // settings activity from the in-game drawer close the game. Passing only the listener
+        // takes the removeSensor(null) path, which clears the whole list and is unaffected.
         activeSensorManager?.let { sm -> sm.unregisterListener(this) }
         activeSensorManager = null
         activeGyroSensor = null
